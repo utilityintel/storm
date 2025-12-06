@@ -1,0 +1,42 @@
+{% extends "layouts/default.html" %}
+
+{% block content %}
+<div class="container">
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>All Timescales</h1>
+    <a href="{{ url_for('plan.create') }}" class="btn btn-primary">Add new timescale</a>
+</div>
+
+    {% if product_groups %}
+        {# Loop through the dictionary of {product_name: {details}} #}
+        {% for product_name, group_data in product_groups.items() %}
+            <h4 class="mt-4">{{ product_name }}</h4>
+            <table class="table table-striped table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Timescale</th>
+                        <th>Cost</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {# Nested loop for the timescales within this product group #}
+                    {% for timescale in group_data.timescales %}
+                        <tr>
+                            <td>{{ timescale.name }}</td>
+                            <td>{{ timescale.timescale }}</td>
+                            <td>&pound;{{ "%.2f"|format(timescale.total_cost) }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('plan.show', plan_id=timescale.id) }}" class="btn btn-success btn-sm">View</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+    {% else %}
+        <p>There are no timescales specified.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "layouts/default.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>All Suppliers</h1>
+        <a href="{{ url_for('supplier.create') }}" class="btn btn-primary">Add new supplier</a>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-3">
+            <div class="card">
+                <div class="card-header">Go to Type</div>
+                <ul class="list-group list-group-flush">
+                    {# Loop through the keys (type names) of our dictionary to build the jump-to links #}
+                    {% for type_name in supplier_groups.keys() %}
+                        <li class="list-group-item">
+                            <a href="#supplier-group-{{ type_name|replace(' ', '-')|lower }}">{{ type_name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-sm-9">
+            {% if supplier_groups %}
+                {# Loop through the dictionary of {type_name: [list of suppliers]} #}
+                {% for type_name, suppliers in supplier_groups.items() %}
+                    <h5 id="supplier-group-{{ type_name|replace(' ', '-')|lower }}">{{ type_name }}</h5>
+                    <table class="table table-striped table-bordered mb-4">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50%;">Name</th>
+                                <th>Zones</th>
+                                <th>Contacts</th>
+                                <th>Auto Email</th>
+                                <th>LSBUD</th>
+                                <th colspan="2"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for supplier in suppliers %}
+                                <tr>
+                                    <td>{{ supplier.name }}</td>
+                                    <td>{{ supplier.zone_count }}</td>
+                                    <td>{{ supplier.contact_count }}</td>
+                                    <td class="text-center">
+                                        {% if supplier.can_auto_email %}
+                                            <i class="bi bi-check-lg text-success"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if supplier.supplier_lsbud_member %}
+                                            <i class="bi bi-check-lg text-success"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('supplier.show', supplier_id=supplier.id) }}" class="btn btn-success btn-sm">View</a>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('supplier.edit', supplier_id=supplier.id) }}" class="btn btn-info btn-sm">Edit</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endfor %}
+            {% else %}
+                <p>There are no suppliers in the system.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

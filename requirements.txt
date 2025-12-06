@@ -1,0 +1,7 @@
+Flask
+Flask-WTF
+email-validator
+Flask-SQLAlchemy
+blinker
+python-dotenv
+mysql-connector-python

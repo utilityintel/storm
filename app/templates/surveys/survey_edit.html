@@ -1,0 +1,101 @@
+{% extends "layouts/default.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Edit Survey</h1>
+
+    <form method="POST" action="{{ url_for('survey.edit_survey', survey_id=survey.id) }}" novalidate>
+        {{ form.hidden_tag() }} <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3 row">
+                    {{ form.first_name.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.first_name(class="form-control") }}
+                        {% for error in form.first_name.errors %}<span class="text-danger small">{{ error }}</span>{% endfor %}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.last_name.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.last_name(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.primary_contact.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.primary_contact(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.email.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.email(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.account_number.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.account_number(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.company.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.company(class="form-control") }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="mb-3 row">
+                    {{ form.product_id.label(class="col-sm-3 col-form-label", text="Product") }}
+                    <div class="col-sm-9">
+                        {{ form.product_id(class="form-select") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.plan_id.label(class="col-sm-3 col-form-label", text="Plan") }}
+                    <div class="col-sm-9">
+                        {{ form.plan_id(class="form-select") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.client.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.client(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.reason.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.reason(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.site_name.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.site_name(class="form-control") }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.additional_info.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.additional_info(class="form-control", rows=3) }}
+                    </div>
+                </div>
+                <div class="mb-3 row">
+                    {{ form.amount.label(class="col-sm-3 col-form-label") }}
+                    <div class="col-sm-9">
+                        {{ form.amount(class="form-control") }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <hr />
+        <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('survey.show_survey', survey_id=survey.id) }}" class="btn btn-secondary">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "layouts/default.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Viewing Timescale Settings</h1>
+        <a href="{{ url_for('plan.index') }}" class="btn btn-secondary">Return to all plans</a>
+    </div>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Timescale Details</h5>
+                    <p class="card-text">
+                        <strong>Display Name:</strong><br>
+                        {{ plan.name }}
+                    </p>
+                    <p class="card-text">
+                        <strong>Duration:</strong><br>
+                        {{ plan.timescale }}
+                    </p>
+                    <p class="card-text">
+                        <strong>Base Cost:</strong><br>
+                        &pound;{{ "%.2f"|format(plan.cost) }}
+                    </p>
+                    <a href="{{ url_for('plan.edit', plan_id=plan.id) }}" class="btn btn-info mt-2">Edit Details</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <h4>Pricing Tiers</h4>
+            <table class="table table-striped table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Max Area</th>
+                        <th>Max Bounding Box</th>
+                        <th>Additional Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scale in product_scales %}
+                    <tr>
+                        <td>{{ (scale.max_area / 10000)|round(2) }} hec.</td>
+                        <td>{{ scale.max_length }} m</td>
+                        <td>&pound;{{ "%.2f"|format(scale.charge) }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-group-divider">
+                        <td><span class="text-muted">&infin;</span></td>
+                        <td><span class="text-muted">&infin;</span></td>
+                        <td><span class="text-muted">Quote/Bespoke</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <hr />
+    
+    <div class="text-end">
+        <form method="POST" action="{{ url_for('plan.destroy', plan_id=plan.id) }}" onsubmit="return confirm('Are you sure you want to delete this timescale? This action cannot be undone.');">
+            <button type="submit" class="btn btn-danger">Delete Timescale</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

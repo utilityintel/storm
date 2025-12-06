@@ -1,0 +1,92 @@
+{# 1. Inherit from the base layout #}
+{% extends "layouts/default.html" %}
+
+{# 2. Add to the title block from the parent template #}
+{% block title %}{{ super() }} - Dashboard{% endblock %}
+
+{# 3. Define the main content block #}
+{% block content %}
+
+<div class="appWrapper">
+
+    <h2>Surveys</h2>
+
+    <div class="row text-center text-white">
+        <div class="col-md-3 mb-3">
+            {# Laravel's action(...) becomes Flask's url_for(...) #}
+            <a href="{{ url_for('survey.fee_proposals_index') }}" class="btn btn-secondary dashboard-button">
+                {{ fee_proposal_count }}
+                <div>Fee Proposals</div>
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            {# Laravel's route(...) becomes Flask's url_for(...) #}
+            <a href="{{ url_for('survey.new_requests') }}" class="btn btn-danger dashboard-button">
+                {{ new_request_count }}
+                <div>New Requests</div>
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{{ url_for('survey.active_searches') }}" class="btn btn-primary dashboard-button">
+                {{ active_searches_count }}
+                <div>Active Searches</div>
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            {# Hardcoded URL becomes url_for(...) #}
+            <a href="{{ url_for('survey.completed_requests') }}" class="btn btn-info dashboard-button">
+                {{ completed_searches_count }}
+                <div>Completed Searches<br><small>last 30 days</small></div>
+            </a>
+        </div>
+    </div>
+
+    <hr />
+
+    <h2>Reporting</h2>
+
+    <h3>Reporting to be added</h3>
+
+    <hr />
+
+    {# Laravel's @if becomes Jinja2's {% if %} #}
+   {% if current_user and current_user.has_role('debug') %}
+    <div class="card bg-light mt-4">
+        <div class="card-header bg-success text-white">
+            <h3 class="card-title mb-0">Debug Login Status</h3>
+        </div>
+        <div class="card-body">
+            <p><strong>Current User's Groups:</strong></p>
+            {% for role in current_user.roles_assigned() %}
+            <p>{{role.name}}</p>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+
+{# 4. Add page-specific styles to the 'styles' block #}
+{% block styles %}
+{{ super() }}
+<style type="text/css">
+    .dashboard-button {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 120px;
+        font-size: 32px;
+        padding: 15px;
+        font-weight: bold;
+    }
+
+    .dashboard-button div {
+        font-size: 16px;
+        font-weight: normal;
+    }
+</style>
+{% endblock %}

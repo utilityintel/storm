@@ -1,0 +1,157 @@
+{% extends "layouts/default.html" %}
+
+{% block title %}Request {{ survey_request.id }} -{% endblock %}
+ {% block styles %}
+ <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+ {% endblock %}
+
+{% block content %}
+<div class="container">
+
+  {# Main conditional block based on status (25 = Fee Proposal) #}
+  {% if survey_request.status == 25 %}
+  <br>
+    <h3><span class="badge bg-success rounded-pill">Fee Proposal</span> {{ survey_request.site_name or "Fee Request " ~ survey_request.id }}</h3>
+
+    {% if not survey_request.trashed %}
+      <div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+        <button class="btn btn-success" type="button" onclick="if(confirm('Are you sure you want to accept this fee proposal?')) { location.href='{{ url_for('survey.accept_quote', request_id=survey_request.id, transition_status=50) }}' }">Accept Quote</button>
+        <a href="{{ url_for('survey.edit_request', request_id=survey_request.id) }}" class="btn btn-info">Edit</a>
+        
+        <form method="POST" action="{{ url_for('survey.destroy_request', request_id=survey_request.id) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to reject this request?');">
+            <button type="submit" class="btn btn-danger">Reject</button>
+        </form>
+      </div>
+    {% endif %}
+
+    <p><strong>Request from:</strong> {{ survey_request.source }}</p>
+    <p><strong>Fee Proposal ID:</strong> UIL_Q{{ survey_request.id }}</p>
+
+  {% else %} {# For any other status #}
+    <h3>{{ survey_request.site_name or "Site Request: REQ" ~ survey_request.id }}</h3>
+    <p><strong>Site request:</strong> REQ{{ survey_request.id }}</p>
+    {# Add actions for non-fee-proposal statuses here if needed #}
+  {% endif %}
+
+  <p><strong>Date Requested:</strong> {{ survey_request.created_at }}</p>
+  <p><a href="{{ url_for('survey.new_requests') }}">Return to all survey requests</a></p>
+
+  {% if survey_request.trashed %}
+    <div class="alert alert-danger">
+      <h4 class="alert-heading">This survey request was deleted</h4>
+      <p>The survey was rejected from the system and deleted. While this can be restored, it is a manual process and it should be discouraged.</p>
+    </div>
+  {% endif %}
+  <hr />
+
+  <div class="row">
+    <div class="col-md-6">
+      
+      <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Site Details</h5></div>
+        <table class="table mb-0">
+          <tbody>
+            <tr><td class="w-25"><strong>Company</strong></td><td>{{ survey_request.company }}</td></tr>
+            <tr><td><strong>Site Name</strong></td><td>{{ survey_request.site_name }}</td></tr>
+            <tr><td><strong>First Name</strong></td><td>{{ survey_request.first_name }}</td></tr>
+            <tr><td><strong>Last Name</strong></td><td>{{ survey_request.last_name }}</td></tr>
+            <tr><td><strong>Email</strong></td><td>{{ survey_request.email }}</td></tr>
+            <tr><td><strong>Primary Contact</strong></td><td>{{ survey_request.primary_contact }}</td></tr>
+            <tr><td><strong>Additional Info</strong></td><td>{{ survey_request.additional_info | replace('\n', '<br>') | safe }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Attachments</h5></div>
+        {% if survey_request.attachments %}
+          <table class="table mb-0">
+            <thead><tr><th>Filename</th><th>Size</th></tr></thead>
+            <tbody>
+              {% for attachment in survey_request.attachments %}
+              <tr>
+                  <td><a href="/uploads/{{ attachment.filename }}" target="_blank">{{ attachment.filename[16:] }}</a></td>
+                  <td>{{ (attachment.size / (1024*1024)) | round(2) }}MB</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="card-body"><p class="mb-0">There are no attachments for this request.</p></div>
+        {% endif %}
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Area Map</h5></div>
+        
+        <div id="map" 
+             style="width: 100%; height: 400px;"
+             data-polygon="{{ polygon_data | tojson | safe }}"
+             data-ng-eastings="{{ ng_coords[0] }}"
+             data-ng-northings="{{ ng_coords[1] }}">
+        </div>
+
+        <div class="card-body">
+            <p class="mb-2"><strong>Area:</strong> {{ area_in_hectares }}h</p>
+            <p class="mb-0">
+                <a href="{{ url_for('survey.download_kml', survey_id=survey_request.id) }}" class="btn btn-success">Download Shapefile (KML)</a>
+            </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      
+      <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Request Details</h5></div>
+        <table class="table mb-0">
+          <tr><td class="w-50"><strong>User Assigned</strong></td><td>{{ survey_request.assigned.name if survey_request.assigned else '<i>None Assigned</i>'|safe }}</td></tr>
+          <tr><td><strong>Product Selected</strong></td><td>{{ survey_request.services.name }}</td></tr>
+          <tr><td><strong>Report Type</strong></td><td>{{ survey_request.services.plan_name }}</td></tr>
+        </table>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Autodetected Suppliers</h5></div>
+        <table class="table mb-0">
+            {% for provider in providers %}
+              <tr>
+                <td><strong>{{ provider.type }}</strong></td>
+                <td>{{ provider.data.name }}</td>
+                <td>£{{ provider.data.quote }}</td>
+              </tr>
+
+            {% else %}
+              <tr><td>No suppliers detected.</td></tr>
+            {% endfor %}
+        </table>
+      </div>
+      {% if optional_providers_included %}
+          <div class="card mb-3">
+           <div class="card-header"><h5 class="mb-0">Optional Suppliers</h5></div>
+           <table class="table mb-0">
+               {% for provider in optional_providers %}
+                 <tr>
+                   <td><strong>{{ provider.type }}</strong></td>
+                   <td>{{ provider.data.name }}</td>
+                   <td>£{{ provider.data.quote }}</td>
+                 </tr>
+
+               {% else %}
+                 <tr><td>No suppliers detected.</td></tr>
+               {% endfor %}
+           </table>
+          </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block body_scripts %}
+  {{ super() }} <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+  <script src="{{ url_for('static', filename='js/mapcontrol.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,77 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{{ url_for('home') }}">UIL STORM</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('home') }}">Dashboard</a>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Clients
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ url_for('user.recent_users') }}">Recently Registered Users</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('client.recent_clients') }}">Recent Clients</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('user.all_users') }}">All Users</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('client.all_clients')}}">All Clients</a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Sites
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ url_for('survey.fee_proposals_index') }}">Fee Proposals</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('survey.new_requests') }}">New Requests</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('survey.active_searches') }}">Active Searches</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('survey.completed_requests') }}">Completed Searches</a></li>
+                    </ul>
+                </li>
+                
+                <li class="nav-item dropdown">
+                    {% if current_user.has_role('admin') %}
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        System
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ url_for('supplier.index') }}">Suppliers</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('plan.index') }}"">Timescales</a></li>
+                        <li><a class="dropdown-item" href="#">Product Pricing</a></li>
+                        <li><a class="dropdown-item" href="#">Contract Export</a></li>
+                    </ul>
+                    {% endif %}
+                </li>
+            </ul>
+
+            <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                {% if current_user %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Hi, {{ current_user.first_name }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">My Profile</a></li>
+                        {# Conditionally show this link based on permissions #}
+                        {% if current_user.has_role('manage_users') %}
+                        <li><a class="dropdown-item" href="#">Manage Users</a></li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('session.logout') }}">Logout</a></li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('session.login') }}">Login</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>

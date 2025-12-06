@@ -1,0 +1,21 @@
+{% extends "layouts/fullwidth.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <main role="main" class="col-md-10">
+        <h1>Completed Sites</h1>
+
+        <div class="d-flex justify-content-between align-items-center my-3">
+            these sites have been completed you can see more details by clicking the view button
+       </div>
+       
+        <hr />
+
+        {# The @include is replaced with the Jinja2 include tag #}
+        {# The 'items' variable is automatically passed to the included template #}
+        {% with items=reports%}
+            {% include "surveys/completed/table.html" %}
+        {% endwith %}
+    </main>
+</div>
+{% endblock %}

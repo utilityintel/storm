@@ -1,0 +1,454 @@
+{% extends "layouts/default.html" %}
+
+{% block title %}{{ survey.id }} - {{ survey.site_name }}{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-6">
+            <h3>{{ survey.site_name }} - {{ survey.percent }}%</h3>
+            <p><strong>Site Reference:</strong> {{ survey.reference }}</p>
+        </div>
+        <div class="col-md-6 text-end">
+          {%if survey.status == 150 %}
+              <p><a href="{{ url_for('survey.completed_requests') }}">Return to all completed sites</a></p>
+              <button class="btn btn-warning" type="button" onclick="if(confirm('Are you sure you want to unlock this survey?')) { location.href='{{ url_for('survey.complete_survey', survey_id=survey.id, status=100) }}' }">Unlock Survey</button>
+              <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#documentModal">Manage Documents</button>
+          {% elif survey.status == 100 %}
+          <p><a href="{{ url_for('survey.active_searches') }}">Return to all active sites</a></p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#responseModal">Manage Replies</button>
+                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#documentModal">Manage Documents</button>
+          <a href="{{ url_for('survey.edit_survey', survey_id=survey.id) }}" class="btn btn-info">Edit</a>
+          {% endif %}
+        </div>
+    </div>
+
+    <p><strong>Date Accepted:</strong> {{ survey.created_at }}</p>
+    <p><strong>Date Due:</strong> {{ survey.due_date }} ({{ due_date_humanized }})</p>
+    <hr />
+
+    {% if survey.percent == 100 and survey.status == 100 %}
+    <div class="card border-success mb-3">
+        <div class="card-header bg-success text-white">This survey is ready for completion!</div>
+        <div class="card-body">
+            If this survey is complete, please click the button below to move it to a "complete" state.
+        </div>
+        <div class="btn text-end">
+          <button class="btn btn-success" type="button" onclick="if(confirm('Are you sure you want to mark this as complete?')) { location.href='{{ url_for('survey.complete_survey', survey_id=survey.id, status=150) }}' }">Complete Survey</button>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">Area Map</h5></div>
+                <div id="map" 
+                     style="width: 100%; height: 400px;"
+                     data-polygon="{{ polygon_data | tojson | safe }}"
+                     data-ng-eastings="{{ ng_coords[0] }}"
+                     data-ng-northings="{{ ng_coords[1] }}">
+                </div>
+                    <div style="display: flex; flex-flow:column; gap:1px;">
+                    <div style="padding:15px;">Area: {{ hectacres}}h</div>
+                    <div style="padding:15px;"> {{ ng_coords[0] }} {{ ng_coords[1]}}</div>
+                    <div style="padding:15px;">Eastings: {{ ng_coords[0] }} | Northings: {{ ng_coords[1] }}</div>
+
+                    <div style="padding: 10px;">
+                        <a href="{{ url_for('survey.download_kml', survey_id=survey.id) }}" class="btn btn-success">
+                            Download Shapefile (KML)
+                        </a>
+                        <!--<button class="btn btn-success">Download Location Plan</button>-->
+                        <a href="#" data-bs-toggle="modal" data-bs-target="#importKmlModal" class="btn btn-warning">Upload Shapefile (KML)</a>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal fade" id="importKmlModal" tabindex="-1" aria-labelledby="importKmlModalLabel" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title" id="importKmlModalLabel">Upload Shapefile (KML)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+
+                  <div class="modal-body">
+                    <form id="kml-upload-form">
+                        <div class="mb-3">
+                            <label for="kml-file-input" class="form-label">Select KML File</label>
+                            <input class="form-control" type="file" id="kml-file-input" name="kml_file" accept=".kml">
+                        </div>
+                        <div id="kml-upload-status"></div>
+                    </form>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="uploadKmlBtn" data-upload-url="{{ url_for('survey.import_active_survey_kml', survey_id=survey.id) }}">
+                        Upload and Import
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+             <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">Issued Documents</h5></div>
+                {% if survey.issued_documents %}
+                <table class="table table-striped table-bordered mb-0">
+                    <thead><tr><th>Version</th><th>Filename</th><th>Issued</th><th>Author</th></tr></thead>
+                    <tbody>
+                    {% for doc in survey.issued_documents %}
+                        <tr>
+                            <td>{{ doc.version }}</td>
+                            <td>{{ doc.document_filename }}</td>
+                            <td>{{ doc.marked_as.strftime('%d %b %Y') }}</td>
+                            <td>{{ doc.user.name }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="card-body">No documents have been issued for this site.</div>
+                {% endif %}
+            </div>
+
+            
+
+            <div class="card mb-3">
+              <div class="card-header">
+                  <h5 class="mb-0">Bill Calculations</h5> 
+              </div>
+                <table class="table table-striped table-bordered mb-0">
+                    <tbody>
+                        <tr>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6">
+
+        <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Assignee Details</h5></div>
+        <table class="table mb-0">
+          <tbody>
+            <tr>
+                <td class="w-25"><strong>User</strong></td>
+                <td>{{ survey.assignee }}</td>
+                <td class="w-25">
+                    <button id="self-assign-btn" 
+                            data-report-id="{{ survey.id }}"
+                            data-userlist-url="{{ url_for('survey.assigne_user_to_survey', survey_id=survey.id) }}"
+                            class="btn btn-danger">Assign to me</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+      </div>
+      
+      <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Site Details</h5></div>
+        <table class="table mb-0">
+          <tbody>
+            <tr><td class="w-25"><strong>Company</strong></td><td>{{ survey.company }}</td></tr>
+            <tr><td><strong>Site Name</strong></td><td>{{ survey.site_name }}</td></tr>
+            <tr><td><strong>First Name</strong></td><td>{{ survey.first_name }}</td></tr>
+            <tr><td><strong>Last Name</strong></td><td>{{ survey.last_name }}</td></tr>
+            <tr><td><strong>Email</strong></td><td>{{ survey.email }}</td></tr>
+            <tr><td><strong>Primary Contact</strong></td><td>{{ survey.primary_contact }}</td></tr>
+            <tr><td><strong>Account Number</strong></td><td>{{ survey.account_number }}</td></tr>  
+          </tbody>
+        </table>
+      </div>
+
+            <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Request Details</h5></div>
+        <table class="table mb-0">
+          <tr><td class="w-50"><strong>Reason</strong></td><td>{{ survey.assigned.name if survey.assigned else '<i>None Assigned</i>'|safe }}</td></tr>
+          <tr><td><strong>On Behalf of</strong></td><td>-</td></tr>
+          <tr><td><strong>Purchase order/Client Ref</strong></td><td>{{ survey.reference }}</td></tr>
+          <tr><td><strong>Enquiry source</strong></td><td>{{ survey.source }}</td></tr>
+          <tr><td><strong>Water Included</strong></td><td>{{ survey.exclude_water }}</td></tr>
+          <tr><td><strong>Site Address</strong></td><td>{{ survey.address }}</td></tr>
+          <tr><td><strong>Poll Token</strong></td><td>{{ survey.poll_token }}</td></tr>
+          <tr><td><strong>Additional information</strong></td><td>{{ survey.additional_info }}</td></tr>
+          <tr><td><strong>Report Type</strong></td><td>{{ survey.report_type }}</td></tr>
+          <tr><td><strong>Selected Product</strong></td><td>{{ survey.product_selected }}</td></tr>
+          <tr><td><strong>Optional Suppliers Ordered</strong></td><td>-</td></tr>
+          <tr><td><strong>Additional Services Ordered</strong></td><td>-</td></tr>
+        </table>
+      </div>
+
+           <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Autodetected Suppliers</h5></div>
+        <table class="table mb-0">
+            {% for provider in providers %}
+              <tr>
+                <td><strong>{{ provider.type }}</strong></td>
+                <td>{{ provider.data.name }}</td>
+                <td>£{{ provider.data.quote }}</td>
+              </tr>
+
+            {% else %}
+              <tr><td>No suppliers detected.</td></tr>
+            {% endfor %}
+        </table>
+      </div>
+      {% if optional_providers_included %}
+          <div class="card mb-3">
+           <div class="card-header"><h5 class="mb-0">Optional Suppliers</h5></div>
+           <table class="table mb-0">
+               {% for provider in optional_providers %}
+                 <tr>
+                   <td><strong>{{ provider.type }}</strong></td>
+                   <td>{{ provider.data.name }}</td>
+                   <td>£{{ provider.data.quote }}</td>
+                 </tr>
+
+               {% else %}
+                 <tr><td>No suppliers detected.</td></tr>
+               {% endfor %}
+           </table>
+          </div>
+      {% endif %}
+        </div>
+    </div>
+    <div class="modal fade" id="responseModal" tabindex="-1" aria-labelledby="responseModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="responseModalLabel">Manage Supplier Replies</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-bordered table-sm align-middle">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 50%;">Utility Name</th>
+              <th class="text-center">Files</th>
+              <th class="text-center">Status</th>
+              <th class="text-center" colspan="2">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="supplier-list-body" data-survey-id="{{ survey.id }}">
+          {% for type, supplier_list in supplier_response.items() %}
+            <tr class="table-group-divider">
+                <th colspan="5" class="table-light">{{ type }}</th>
+            </tr>
+            {% for s in supplier_list %}
+              <tr>
+                <td>{{ s.name }} <i class="bi bi-info-circle"></i></td> {# Placeholder for notes icon #}
+                <td class="text-center">{{ s.attachments|length }}</td>
+                <td class="text-center">
+                  <span class="badge {{ s.status_info.colour }}">{{ s.status_info.label }}</span>
+                </td>
+                <td class="text-center">
+                  <button class="btn btn-info btn-sm" 
+                          type="button" 
+                          data-bs-toggle="collapse" 
+                          data-bs-target="#collapse-{{ s.id }}" 
+                          aria-expanded="false" 
+                          aria-controls="collapse-{{ s.id }}">
+                    Details
+                  </button>
+                </td>
+                <td class="text-center">
+                  <button class="btn btn-danger btn-sm remove-response-btn" 
+                          data-supplier-id="{{ s.id }}"
+                          data-report-id="{{ survey.id }}"
+                          data-remove-url="{{ url_for('survey.remove_supplier', report_id=survey.id, supplier_id=s.id) }}" 
+                          href="#">
+                    &times; 
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="5" class="p-0">
+                  <div class="collapse" id="collapse-{{ s.id }}">
+                    <div class="p-3 bg-light">
+                      <div class="mb-3">
+                          <strong class="d-block mb-2">Actions:</strong>
+                          <div class="btn-group btn-group-sm" role="group">
+                          {% for action in s.available_actions %}
+                              <a class="btn btn-outline-{{ action.class|replace('btn-','') }} change-supplier-status"
+                                 data-supplier-id="{{ s.id }}"
+                                 data-transition="{{ action.transition }}"
+                                 data-update-url="{{ url_for('survey.update_status', supplier_id=s.id, survey_id=survey.id) }}"
+                                href="#">{{ action.name }}</a>
+                          {% endfor %}
+                          </div>
+                      </div>
+
+                      <hr>
+
+                      <div>
+                        <strong class="d-block mb-2">Files:</strong>
+                        {% if s.attachments %}
+                          <table class="table table-striped table-hover border">
+                            <thead><tr><th>Filename</th><th>Size</th><th>Type</th><th></th></tr></thead>
+                            <tbody>
+                            {% for attachment in s.attachments %}
+                              <tr>
+                                <td>
+                                    <a class="btn download_document" href="{{ url_for('survey.download_attachment', report_id=attachment.id) }}" > {{ attachment.name }}</a>
+                                </td>
+                                <td>{{ attachment.size }}</td>
+                                <td>{{ attachment.type }}</td>
+                                <td>
+                                  <a class="btn delete_document" 
+                                    data-report-id="{{ attachment.id }}"
+                                    data-delete-url="{{ url_for('survey.delete_attachment', report_id=attachment.id) }}" 
+                                    href="#"><button class="btn btn-danger btn-sm">&times;</button></td>
+                                  </a>
+                              </tr>
+                            {% endfor %}
+                            </tbody>
+                          </table>
+                        {% else %}
+                          <p class="text-muted small">No files have been uploaded for this response.</p>
+                        {% endif %}
+                        <button type="button" 
+                                class="btn btn-primary btn-sm mt-2 upload-btn" 
+                                data-supplier-id="{{ s.id }}">
+                            <i class="bi bi-upload"></i> Upload new Response (PDF/JPG)
+                        </button>
+
+                        <input type="file" 
+                               class="d-none response-file-input" 
+                               id="file-input-{{ s.id }}"
+                               data-survey-id = {{ survey.id }}
+                               data-client-id = {{ survey.client_id }}
+                               data-supplier-id = {{ s.id }}
+                               data-upload-url="{{ url_for('api.upload_response_attachment', response_id=survey.id) }}"></div>
+
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center">No suppliers have been identified for this survey.</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+
+<tbody id="add-supplier-template" style="display: none;">
+    <tr>
+        <td colspan="4">
+            <select name="supplier_id" class="form-select new-supplier-select">
+                <option value="-1">--- Other (New Supplier) ---</option>
+            </select>
+            
+            <input type="text" name="name" class="form-control mt-2 new-supplier-name" style="display: none;" placeholder="New Supplier Name">
+
+            <select name="supplier_type_id" class="form-select mt-2 new-supplier-type" style="display: none;">
+                <option value="1">Electric</option>
+                <option value="2">Water - Mains</option>
+                <option value="3">Water - Sewers</option>
+                <option value="4">Gas</option>
+                <option value="5">Openreach</option>
+                <option value="6">CATV</option>
+                <option value="7">Communication</option>
+                <option value="8">Tunnels & Pipelines</option>
+                <option value="9">Transport</option>
+            </select>
+        </td>
+        <td class="text-center align-middle">
+            <button class="btn btn-success btn-sm save-new-supplier-btn">Add</button>
+        </td>
+            </tr>
+        </tbody>
+    
+        </table>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-info add-supplier-btn" data-url="{{ url_for('survey.get_suppliers') }}">Add Supplier</button>
+        <a class="btn btn-primary auto-email" 
+            data-name="all suppliers"
+            data-ng-eastings="{{ ng_coords[0] }}"
+            data-ng-northings="{{ ng_coords[1] }}"
+            data-address="{{ survey.address }}"
+            data-url="{{ url_for('survey.email_suppliers', survey_id=survey.id) }}">Email All Automatically</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+    <div class="modal fade" id="documentModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Manage Documents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            
+					</div>
+					<div class="modal-body">
+						<h3>Generate Enclosures PDF</h3>
+			
+						<p>
+							<a class="btn btn-info" href="{{ url_for ('survey.generate_first_draft', survey_id=survey.id, client_id=survey.client_id)}}" target="_blank">Create Draft</a>
+
+							<a class="btn btn-primary btn-disabled" href="#">First Issue Marked as Sent</a>
+
+							<a class="btn btn-primary markFirstIssue" href="#">Mark First Issue as "Sent"</a>
+
+							<hr/>
+
+							<form action="" method="POST" id="uploadDocument" enctype="multipart/form-data">
+
+								<h4>Directly Issue Report</h4>
+
+								<p><input class="form-control" name="document" type="file"></p>
+								<p>
+									<select name="version" id="version">
+										<option value="first" default>First Issue</option>
+										<option value="interim">Interim Issue</option>
+										<option value="final">Final Issue</option>
+									</select>
+								</p>
+								<p>
+									<input type="checkbox" name="reviewed" id="reviewed" value="1"> I confirm this document has been reviewed and is ready to be sent
+								</p>
+
+								<button class="btn btn-success upload-interim">Upload Document</button>
+
+								<div id="status"></div>
+
+							</form>
+
+						</p>
+					<div class="modal-footer">
+						<button type="button" class="btn close" data-bs-dismiss="modal">Close</button>
+					</div>
+				</div>
+			</div>
+		</div>
+        </div>
+      </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_scripts %}
+  {{ super() }}
+  <script src="{{ url_for('static', filename='js/mapcontrol.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/survey-detail.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/assign-user.js') }}"></script>
+{% endblock %}                                                                                                    

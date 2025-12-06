@@ -1,0 +1,35 @@
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Reference ID</th>
+                <th>Site Name</th>
+                <th>Company</th>
+                <th>Contact Name</th>
+                <th>Date Requested</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {# The template loops through the 'items' passed from the main view #}
+            {% if items %}
+                {% for item in items %}
+                <tr>
+                    <td>UIL{{ item.id }}</td>
+                    <td>{{ item.site_name or 'N/A' }}</td>
+                    <td>{{ item.company or 'N/A' }}</td>
+                    <td>{{ item.first_name }} {{ item.last_name }}</td>
+                    <td>{{ item.created_at.strftime('%d %b %Y') }}</td>
+                    <td>
+                        <a href="{{ url_for('survey.show_request', request_id=item.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="text-center">No pending requests found.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>

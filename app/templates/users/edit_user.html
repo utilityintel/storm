@@ -1,0 +1,126 @@
+{% extends "layouts/default.html" %}
+
+{% block title %}@parent - Edit Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h4>Edit 
+      {% if is_own_profile %}
+        Your
+      {% else %} 
+        {{ user.email }}'s 
+      {% endif %} 
+      Profile
+    </h4>
+
+    <div class="card mb-3">
+        <div class="card-body text-end">
+            <a href="#" class="btn btn-warning btn-sm">
+                {{ 'Un-Suspend' if user.status == 'Suspended' else 'Suspend' }}
+            </a>
+            <a href="#" class="btn btn-danger">
+                {{ 'Un-Ban' if user.status == 'Banned' else 'Ban' }}
+            </a>
+            <form method="POST" action="#" class="d-inline">
+                <button type="submit" class="btn btn-danger">Delete</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card card-body mb-3">
+        <form method="POST" action="{{ url_for('user_admin.edit_user', user_id=user.id) }}" class="form-horizontal">
+            {{ profile_form.hidden_tag() }} <div class="row mb-3">
+                {{ profile_form.firstName.label(class="col-sm-2 col-form-label") }}
+                <div class="col-sm-10">
+                    {{ profile_form.firstName(class="form-control") }}
+                    {% for error in profile_form.firstName.errors %}
+                        <span class="text-danger">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {{ profile_form.hidden_tag() }} <div class="row mb-3">
+                {{ profile_form.lastName.label(class="col-sm-2 col-form-label") }}
+                <div class="col-sm-10">
+                    {{ profile_form.lastName(class="form-control") }}
+                    {% for error in profile_form.lastName.errors %}
+                        <span class="text-danger">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {{ profile_form.hidden_tag() }} <div class="row mb-3">
+                {{ profile_form.companyName.label(class="col-sm-2 col-form-label") }}
+                <div class="col-sm-10">
+                    {{ profile_form.companyName(class="form-control") }}
+                    {% for error in profile_form.companyName.errors %}
+                        <span class="text-danger">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            {{ profile_form.hidden_tag() }} <div class="row mb-3">
+                {{ profile_form.contact_number.label(class="col-sm-2 col-form-label") }}
+                <div class="col-sm-10">
+                    {{ profile_form.contact_number(class="form-control") }}
+                    {% for error in profile_form.contact_number.errors %}
+                        <span class="text-danger">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {{ profile_form.hidden_tag() }} <div class="row mb-3">
+                {{ profile_form.email.label(class="col-sm-2 col-form-label") }}
+                <div class="col-sm-10">
+                    {{ profile_form.email(class="form-control") }}
+                    {% for error in profile_form.email.errors %}
+                        <span class="text-danger">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+
+            {% if can_edit_groups %}
+            <div class="row mb-3">
+                <label class="col-sm-2 col-form-label">Group Memberships</label>
+                <div class="col-sm-10">
+                    {% for group in all_groups %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="groups[{{ group.id }}]" value="1"
+                            {% if group.name in user_groups %}checked{% endif %}>
+                        <label class="form-check-label">{{ group.name }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="row mb-3">
+                <div class="col-sm-10 offset-sm-2">
+                    {{ profile_form.submit_profile(class="btn btn-primary") }}
+                </div>
+            </div>
+        </form>
+    </div>
+    {% if current_user.id ==  user.id %}
+    <h4>Change Password</h4>
+    <div class="card card-body">
+        <form method="POST" action="{{ url_for('user_admin.edit_user', user_id=user.id) }}" class="row row-cols-lg-auto g-3 align-items-center">
+            {{ password_form.hidden_tag() }}
+            
+            <div class="col-12">
+                {{ password_form.newPassword(class="form-control", placeholder="New Password") }}
+            </div>
+            <div class="col-12">
+                {{ password_form.newPassword_confirmation(class="form-control", placeholder="Confirm New Password") }}
+            </div>
+            <div class="col-12">
+                {{ password_form.submit_password(class="btn btn-primary") }}
+            </div>
+            {% for error in password_form.newPassword.errors %} <div class="col-12 text-danger">{{ error }}</div> {% endfor %}
+            {% for error in password_form.newPassword_confirmation.errors %} <div class="col-12 text-danger">{{ error }}</div> {% endfor %}
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

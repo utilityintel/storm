@@ -1,0 +1,89 @@
+{% extends "layouts/default.html" %}
+
+{% block scripts %}
+  {{ super() }}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <h1>{{ supplier.fullname }}</h1>
+            <h6>{{ supplier.supplier_type.name }}</h6>
+        </div>
+        <a href="{{ url_for('supplier.edit', supplier_id=supplier.id) }}" class="btn btn-info">Edit Supplier or Zones</a>
+    </div>
+    <p><a href="{{ url_for('supplier.index') }}">Return to all suppliers</a></p>
+    <hr />
+
+    <h3>Supplier Zones</h3>
+    <div class="row">
+        <div class="col-sm-8">
+            <div id="map" style="height: 500px; border: 1px solid #ccc;"
+                 data-zones="{{ zone_polygons_data }}">
+            </div>
+            {% if supplier.notes %}
+            <div class="notes mt-3">
+                <strong>Notes:</strong>
+                <div>{{ supplier.notes|safe }}</div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="col-sm-4">
+            <table class="table table-striped">
+                <thead><tr><th>Zone ID</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for zone in supplier.zones %}
+                    <tr>
+                        <td>Zone {{ zone.id }}</td>
+                        <td>
+                            <a href="#" class="btn btn-xs btn-info">Edit</a>
+                            <a href="#" class="btn btn-xs btn-danger">Delete</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="2">No zones defined for this supplier.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <a href="#" class="btn btn-sm btn-success">Add Zone</a>
+        </div>
+    </div>
+
+    <hr class="my-4">
+
+    <h3>Supplier Contacts</h3>
+    {% if not supplier.contacts %}
+        <p>Please add some contacts to this supplier.</p>
+    {% endif %}
+    <table class="table table-striped">
+        <thead><tr><th>First Name</th><th>Last Name</th><th>Email</th><th>Phone</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for contact in supplier.contacts %}
+            <tr>
+                <td>{{ contact.first_name }}</td>
+                <td>{{ contact.last_name }}</td>
+                <td>{{ contact.email }}</td>
+                <td>{{ contact.phone }}</td>
+                <td>
+                    <a href="#" class="btn btn-xs btn-info">Edit</a>
+                    <a href="#" class="btn btn-xs btn-danger">Delete</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">No contacts found for this supplier.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#newContactModal">Add New Contact</button>
+
+    </div>
+{% endblock %}
+
+{% block body_scripts %}
+  {{ super() }}
+  <script src="{{ url_for('static', filename='js/map-supplier.js') }}"></script>
+{% endblock %}

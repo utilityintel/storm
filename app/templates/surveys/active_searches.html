@@ -1,0 +1,45 @@
+{% extends "layouts/fullwidth.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <main role="main" class="col-md-10">
+        <h1>Active Sites</h1>
+        <p>Sites listed here are actively being worked on. Please click the 'View' button to the right to get further information.</p>
+        <p>To create a new site, please visit <a href="{{ url_for('survey.new_requests') }}">Site Requests</a> and follow instructions.</p>
+        <hr />
+
+        <ul class="nav nav-tabs" id="searchesTab" role="tablist">
+            {% for tab in tabs_list %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if loop.first %}active{% endif %}"
+                        id="{{ tab.id }}-tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#{{ tab.id }}"
+                        type="button"
+                        role="tab"
+                        aria-controls="{{ tab.id }}"
+                        aria-selected="{{ 'true' if loop.first else 'false' }}">
+                    {{ tab.title }}
+                    <span class="badge bg-secondary rounded-pill">{{ tab.count }}</span>
+                </button>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div class="tab-content mt-3" id="searchesTabContent">
+            {% for tab in tabs_list %}
+            <div class="tab-pane fade {% if loop.first %}show active{% endif %}"
+                 id="{{ tab.id }}"
+                 role="tabpanel"
+                 aria-labelledby="{{ tab.id }}-tab">
+                
+                {% with items=tab.reports %}
+                    {% include "surveys/active/table.html" %}
+                {% endwith %}
+
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+{% endblock %}

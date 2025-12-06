@@ -1,0 +1,46 @@
+{% extends "layouts/default.html" %}
+
+{% block title %}{{ super() }} - Fee Proposals{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">Fee Proposals</h1>
+    <p>The following survey requests are awaiting a fee proposal acceptance.</p>
+
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Reference ID</th>
+                <th>Site Name</th>
+                <th>Company</th>
+                <th>Date Requested</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if proposals %}
+                {% for proposal in proposals %}
+                <tr>
+                    <td>UIL_Q_{{ proposal.id }}</td>
+                    <td>
+                        <div style="display: flex; flex-direction: row; gap: 4px;">
+                            <div class="badge bg-success rounded-pill"> Fee </div>
+                            <div>{{ proposal.site_name or 'N/A' }}</div>    
+                        </div>
+                    </td>
+                    <td>{{ proposal.company or 'N/A' }}</td>
+                    <td>{{ proposal.created_at.strftime('%d %b %Y') }}</td>
+                    <td>
+                        <a href="{{ url_for('survey.fee_proposal_detail', proposal_id=proposal.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No pending fee proposals found.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

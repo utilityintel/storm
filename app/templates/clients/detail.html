@@ -1,0 +1,206 @@
+{% extends "layouts/default.html" %}
+
+{% block scripts %}
+  {{ super() }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nvd3/1.8.6/nv.d3.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.6/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/nvd3/1.8.6/nv.d3.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>{{ client.name }}</h1>
+    <p><a href="{{ url_for('client.all_clients') }}">Return to all clients</a></p>
+
+    {% if client.active == 0 %}
+    <div class="card bg-light mb-3">
+        <div class="card-header">Client Archived</div>
+        <div class="card-body">
+            This client has been archived and therefore cannot login or order.
+            <div class="text-end mt-2">
+                <a href="#" class="btn btn-primary">Reactivate client</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if can_view_reports %}
+    <h3>Reporting</h3>
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <table class="table table-striped table-bordered">
+                <tr><td><strong>Lifetime Value</strong></td><td>&pound;{{ reporting_stats.lifetime_value }}</td></tr>
+                <tr><td><strong>Average Order</strong></td><td>&pound;{{ reporting_stats.average_order }}</td></tr>
+                <tr><td><strong>Largest Order</strong></td><td>&pound;{{ reporting_stats.largest_order }}</td></tr>
+                <tr><td><strong>Smallest Order</strong></td><td>&pound;{{ reporting_stats.smallest_order }}</td></tr>
+                <tr><td><strong>First Order</strong></td><td>{{ reporting_stats.first_order_date }}</td></tr>
+                <tr><td><strong>Most Recent Order</strong></td><td>{{ reporting_stats.most_recent_order_date }}</td></tr>
+            </table>
+        </div>
+        <div class="col-md-6">
+            <div id="chart" class="graph bg-light border rounded"><svg style="height: 250px;"></svg></div>
+        </div>
+    </div>
+    <hr />
+    {% endif %}
+
+    <h4>Client Details</h4>
+    <table class="table table-striped table-bordered mb-4">
+        <thead>
+            <tr>
+                <th>Account Number</th>
+                <th>Address</th>
+                <th>Invoicing</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ client.acc_number }}</td>
+                <td>{{ client.address_line_1 }}, {{ client.address_city }}, {{ client.address_postcode }}</td>
+                <td>{{ 'On' if client.account_billing else 'Off' }}</td>
+                <td>
+                    <a href="{{ url_for('client.edit_client', client_id=client.id) }}" class="btn btn-info btn-sm">Edit</a>
+                    <form method="POST" action="{{ url_for('client.destroy', client_id=client.id) }}" class="d-inline" onsubmit="return confirm('Are you sure?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h4>Users</h4>
+    <table class="table table-striped table-bordered mb-4">
+        <thead>
+            <tr>
+                <th>First Name</th>
+                <th>Last Name</th>
+                <th>Email</th>
+                <th>Last Login</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        {% for user in client.users %}
+        <tr>
+            <td>{{ user.first_name }}</td>
+            <td>{{ user.last_name }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.logged_in }}</td>    
+            <td>            
+                <a href="{{ url_for('user_admin.edit_user', user_id=user.userid) }}" class="btn btn-info btn-sm">Edit</a>
+                    <form method="POST" action="{{ url_for('client.destroy', client_id=client.id) }}" class="d-inline" onsubmit="return confirm('Are you sure?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+           <td>
+        </tr>
+        {% endfor %}
+        </table>
+
+    <h4>Active Requests</h4>
+    <table class="table table-striped table-bordered mb-4">
+                <thead>
+            <tr>
+                <th>Request	</th>
+                <th>Site Name</th>
+                <th>Company	</th>
+                <th>Contact Name</th>
+                <th>Primary Telephone</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        {% for request in active_requests %}
+        <tr>
+            <td>{{ request.reference }}</td>
+            <td>{{ request.site_name }}</td>
+            <td>{{ request.company }}</td>
+            <td>{{ request.first_name }} {{ request.last_name }}</td>                           
+            <td>{{ request.primary_contact }} </td>   
+            <td>
+                <a href="{{ url_for('survey.show_request', request_id=request.id) }}" class="btn btn-success btn-sm">View</a>             
+            </td>
+        </tr>
+        {% endfor %}
+        </table>
+
+    <h4>Active Surveys</h4>
+    <table class="table table-striped table-bordered mb-4">
+                <thead>
+            <tr>
+                <th>Request	</th>
+                <th>Site Name</th>
+                <th>Company	</th>
+                <th>Contact Name</th>
+                <th>Primary Telephone</th>
+                <th>Progress</th>
+                <th>Actions</th>
+            </tr>
+</thead>
+        {% for request in active_surveys %}
+        <tr>
+            <td>{{ request.reference }}</td>
+            <td>{{ request.site_name }}</td>
+            <td>{{ request.company }}</td>
+            <td>{{ request.first_name }} {{ request.last_name }}</td>                
+            <td>{{ request.primary_contact }} </td> 
+            <td>{{ request.progress }} </td>                
+            <td>
+                <a href="{{ url_for('survey.show_survey', survey_id=request.id) }}" class="btn btn-success btn-sm">View</a>             
+            </td>             
+        </tr>
+        {% endfor %}
+        </table>
+
+    <h4>Completed Surveys</h4>
+    <table class="table table-striped table-bordered mb-4">
+                <thead>
+            <tr>
+                <th>Reference	</th>
+                <th>Site Name</th>
+                <th>Company	</th>
+                <th>Contact Name</th>
+                <th>Primary Telephone</th>
+                <th>Progress</th>
+                <th>Actions</th>
+            </tr>
+</thead>
+        {% for request in completed_requests %}
+        <tr>
+            <td>{{ request.reference }}</td>
+            <td>{{ request.site_name }}</td>
+            <td>{{ request.company }}</td>
+            <td>{{ request.first_name }} {{ request.last_name }}</td>                
+            <td>{{ request.primary_contact }} </td>                
+            <td>{{ request.completed_actions }} </td> 
+            <td>
+                <a href="{{ url_for('survey.show_survey', survey_id=request.id) }}" class="btn btn-success btn-sm">View</a>             
+            </td>             
+        </tr>
+        {% endfor %}
+        </table>
+
+    </div>
+{% endblock %}
+
+{% block body_scripts %}
+{{ super() }}
+<script>
+// Only run the chart script if the chart div exists and we have data
+nv.addGraph(function() {
+    var chartData = {{ chart_data | tojson | safe }};
+    if (chartData && document.getElementById('chart')) {
+        var chart = nv.models.discreteBarChart()
+            .x(function(d) { return d.label })
+            .y(function(d) { return d.value })
+            .staggerLabels(true)
+            .showValues(true);
+
+        d3.select('#chart svg')
+            .datum(chartData)
+            .call(chart);
+
+        nv.utils.windowResize(chart.update);
+        return chart;
+    }
+});
+</script>
+{% endblock %}
